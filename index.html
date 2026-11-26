@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>City College Library</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-accent"></div>
+      <div class="login-body">
+        <h1>Sign in</h1>
+        <p class="subtitle">Choose your role, then enter your ID and password.</p>
+
+        <div class="role-toggle">
+          <button type="button" id="role-student" class="role-btn active" onclick="selectRole('student')">Student</button>
+          <button type="button" id="role-librarian" class="role-btn" onclick="selectRole('librarian')">Librarian</button>
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label id="id-label" for="user-id">Student ID</label>
+            <input type="text" id="user-id" placeholder="e.g. S1001" required />
+          </div>
+
+          <div class="form-group">
+            <label for="user-password">Password</label>
+            <div class="password-wrapper">
+              <input type="password" id="user-password" required />
+              <button type="button" id="toggle-pwd" onclick="togglePassword()">Show</button>
+            </div>
+          </div>
+
+          <p id="login-error" class="error-msg"></p>
+
+          <button type="submit" class="btn-primary full-width">Sign in</button>
+        </form>
+
+        <hr class="divider" />
+
+        <p class="demo-hint">
+          Demo: student <code>S1001</code> / <code>read123</code> (clean), <code>S1003</code> / <code>read123</code> (overdue fine), librarian <code>T2001</code> / <code>teach123</code>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboard-view" class="hidden">
+    <header class="navbar">
+      <div class="nav-brand">City College Library</div>
+      <div class="nav-user">
+        <button type="button" id="nav-rulebook-btn" class="btn-signout" onclick="openRulebookModal()">
+          Library Rulebook
+        </button>
+        <span id="current-user-label"></span>
+        <button type="button" class="btn-signout" onclick="signOut()">Sign out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- POLICY ALERT BANNER -->
+      <div id="policy-banner" class="policy-banner hidden"></div>
+
+      <!-- STATS ROW -->
+      <section class="stats-grid">
+        <div class="stat-card" onclick="handleStatClick('total')">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">Total books</div>
+        </div>
+        <div class="stat-card" onclick="handleStatClick('available')">
+          <div class="stat-value green" id="stat-available">0</div>
+          <div class="stat-label">Available</div>
+        </div>
+        <div class="stat-card" onclick="handleStatClick('issued')">
+          <div class="stat-value amber" id="stat-issued">0</div>
+          <div class="stat-label" id="stat-issued-label">Issued</div>
+        </div>
+        <div class="stat-card" onclick="handleStatClick('fines')">
+          <div class="stat-value red" id="stat-fine">₹0</div>
+          <div class="stat-label" id="stat-fine-label">Your fine</div>
+        </div>
+      </section>
+
+      <!-- LIBRARIAN QUICK NAVIGATION TABS -->
+      <nav id="librarian-tabs" class="tab-bar hidden" role="tablist">
+        <button type="button" id="tab-books" class="tab-btn active" onclick="switchLibrarianTab('books')">
+          Books Catalogue <span id="badge-all-count" class="tab-count">220</span>
+        </button>
+        <button type="button" id="tab-issued" class="tab-btn" onclick="switchLibrarianTab('issued')">
+          Currently Issued <span id="badge-issued-count" class="tab-count amber-bg">0</span>
+        </button>
+        <button type="button" id="tab-students" class="tab-btn" onclick="switchLibrarianTab('students')">
+          Students & Fines <span id="badge-students-count" class="tab-count">10</span>
+        </button>
+        <button type="button" id="tab-add" class="tab-btn" onclick="switchLibrarianTab('add')">
+          + Add Book
+        </button>
+      </nav>
+
+      <!-- STUDENT ONLY: MY ISSUED BOOKS -->
+      <section id="student-issued-section" class="card hidden">
+        <div class="card-header">
+          <h2 id="student-issued-heading">Your Issued Books (0 / 3)</h2>
+          <span class="rule-pill">Max 3 books • 14 days loan • 1 renewal (+7 days) • ₹5/day overdue fine</span>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Department</th>
+                <th>Due Date</th>
+                <th>Late Fine</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="student-issued-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- LIBRARIAN TAB: ADD BOOK -->
+      <section id="add-book-section" class="card hidden">
+        <h2>Add a new book</h2>
+        <form class="add-book-form" onsubmit="handleAddBook(event)">
+          <div class="form-group">
+            <label for="book-title">Title</label>
+            <input type="text" id="book-title" placeholder="e.g. The Home and the World" required />
+          </div>
+          <div class="form-group">
+            <label for="book-author">Author</label>
+            <input type="text" id="book-author" placeholder="e.g. Rabindranath Tagore" required />
+          </div>
+          <div class="form-group">
+            <label for="book-dept">Department</label>
+            <select id="book-dept">
+              <option value="Arts">Arts</option>
+              <option value="Biology">Biology</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="Commerce">Commerce</option>
+              <option value="Computer Science">Computer Science</option>
+              <option value="Economics">Economics</option>
+              <option value="Engineering">Engineering</option>
+              <option value="History">History</option>
+              <option value="Literature">Literature</option>
+              <option value="Physics">Physics</option>
+              <option value="Science">Science</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary">Add book</button>
+        </form>
+      </section>
+
+      <!-- LIBRARIAN TAB: CURRENTLY ISSUED BOOKS & FINES -->
+      <section id="librarian-issued-section" class="card hidden">
+        <div class="card-header">
+          <h2 id="librarian-issued-heading">Currently Issued Books (0)</h2>
+          <div class="filter-controls">
+            <button type="button" class="btn-sm btn-renew" onclick="simulateNextDay()" title="Shift all due dates back by 1 day to test automatic ₹5/day overdue fines">
+              Simulate +1 Day (Test Fines)
+            </button>
+            <input
+              type="text"
+              id="issued-search-input"
+              class="search-box"
+              placeholder="Search student name, ID or book"
+              oninput="renderLibrarianIssuedTable()"
+            />
+          </div>
+        </div>
+        <div class="table-wrapper scrollable-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Book Title</th>
+                <th>Department</th>
+                <th>Issued To</th>
+                <th>Due Date</th>
+                <th>Book Late Fine</th>
+                <th>Student Total Due</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="librarian-issued-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- BOOKS CATALOGUE TABLE -->
+      <section id="books-catalogue-section" class="card">
+        <div class="card-header">
+          <h2 id="books-heading">Books</h2>
+          <div class="filter-controls">
+            <select id="status-filter" class="status-select" onchange="renderDashboard()">
+              <option value="ALL">All Status</option>
+              <option value="AVAILABLE">Available Only</option>
+              <option value="ISSUED">Issued Only</option>
+            </select>
+            <select id="dept-filter" class="dept-select" onchange="renderDashboard()">
+              <option value="ALL">All Departments</option>
+              <option value="Arts">Arts</option>
+              <option value="Biology">Biology</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="Commerce">Commerce</option>
+              <option value="Computer Science">Computer Science</option>
+              <option value="Economics">Economics</option>
+              <option value="Engineering">Engineering</option>
+              <option value="History">History</option>
+              <option value="Literature">Literature</option>
+              <option value="Physics">Physics</option>
+              <option value="Science">Science</option>
+            </select>
+            <input
+              type="text"
+              id="search-input"
+              class="search-box"
+              placeholder="Search title or author"
+              oninput="renderDashboard()"
+            />
+          </div>
+        </div>
+
+        <div class="table-wrapper scrollable-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="books-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- LIBRARIAN TAB: REGISTERED STUDENTS -->
+      <section id="students-section" class="card hidden">
+        <div class="card-header">
+          <h2 id="students-heading">Students (10 registered)</h2>
+          <input
+            type="text"
+            id="student-search-input"
+            class="search-box"
+            placeholder="Search student by name or ID"
+            oninput="renderStudentsTable()"
+          />
+        </div>
+        <div class="table-wrapper scrollable-table">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Issued Books (Max 3)</th>
+                <th>Total Fine Due</th>
+                <th>Fines Paid</th>
+                <th>Update</th>
+              </tr>
+            </thead>
+            <tbody id="students-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- LIBRARIAN ISSUE MODAL -->
+  <div id="issue-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h3>Issue Book</h3>
+      <p id="modal-book-title" class="subtitle"></p>
+      <div class="form-group">
+        <label for="select-student">Select Student</label>
+        <select id="select-student" onchange="validateModalStudent()"></select>
+      </div>
+      <p id="modal-warning" class="error-msg"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" onclick="closeModal()">Cancel</button>
+        <button type="button" id="confirm-issue-btn" class="btn-primary" onclick="confirmLibrarianIssue()">Confirm Issue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENT RULEBOOK MODAL -->
+  <div id="rulebook-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 480px;">
+      <h3>City College Library — Student Rulebook</h3>
+      <p class="subtitle">Please follow these borrowing and return policies:</p>
+      <ul style="padding-left: 18px; color: var(--text-main); font-size: 13px; line-height: 1.8;">
+        <li><strong>Borrowing Limit:</strong> Maximum of <strong>3 books</strong> issued at any one time.</li>
+        <li><strong>Loan Duration:</strong> Standard borrowing period is <strong>14 days</strong> from the issue date.</li>
+        <li><strong>One-Time Renewal:</strong> Each book can be renewed <strong>once (+7 days)</strong> before its due date, provided you have no unpaid fines.</li>
+        <li><strong>Overdue Fine:</strong> Late returns incur an automatic fine of <strong>₹5 per day</strong> per overdue book.</li>
+        <li><strong>Account Freeze:</strong> Students with any unpaid fine (<strong>₹1 or more</strong>) cannot issue or renew books until the Librarian marks the fine as paid.</li>
+        <li><strong>Privacy & Availability:</strong> Books issued to other students appear as <em>Unavailable</em> until returned.</li>
+      </ul>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" onclick="closeRulebookModal()">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
